@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Hide Anything does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! English or German is fine.
+        The most helpful thing you can add is the **doctor report**: type `/hide doctor copy` in game, press Ctrl+A, Ctrl+C and paste it below.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Hide the bag bar
+        2. Enter combat
+        3. ...
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor report (/hide doctor copy)
+      description: It lists the client, what is hidden and how, and other addons that manage the same frames.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Lua errors
+      description: If the game showed an error (BugSack / BugGrabber or /console scriptErrors 1), paste it here.
+      render: text

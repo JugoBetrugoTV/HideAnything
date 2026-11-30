@@ -1,0 +1,75 @@
+# Builds Hide Anything and publishes it.
+#
+#   Push a tag like v1.10.0  ->  checks the version in every .toc, builds the zip,
+#                                uploads it to Wago and makes a GitHub release.
+#   "Run workflow" by hand   ->  test build only: nothing is uploaded, the zip
+#                                is attached to the workflow run.
+#
+# Needed in the repository settings (see .github/RELEASING.md):
+#   secret   WAGO_API_TOKEN     API token from addons.wago.io
+#   variable WAGO_PROJECT_ID    the Wago project ID (8 characters)
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+      WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag and .toc versions match
+        if: github.ref_type == 'tag'
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          bad=0
+          for f in *.toc; do
+            have=$(sed -n 's/^## Version: *//p' "$f" | tr -d '\r')
+            if [ "$have" != "$want" ]; then
+              echo "::error file=$f::## Version is '$have', but the tag says '$want'"
+              bad=1
+            fi
+          done
+          exit $bad
+
+      - name: Wago settings present
+        if: github.ref_type == 'tag'
+        run: |
+          if [ -z "$WAGO_API_TOKEN" ] || [ -z "${{ vars.WAGO_PROJECT_ID }}" ]; then
+            echo "::error::Secret WAGO_API_TOKEN or variable WAGO_PROJECT_ID is missing - see .github/RELEASING.md"
+            exit 1
+          fi
+
+      - name: Release (Wago + GitHub)
+        if: github.ref_type == 'tag'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -a ${{ vars.WAGO_PROJECT_ID }}
+
+      - name: Test build (no upload)
+        if: github.ref_type != 'tag'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -d
+
+      - name: Keep the zip with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: HideAnything
+          path: .release/*.zip
+          if-no-files-found: error

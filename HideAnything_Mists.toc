@@ -1,0 +1,35 @@
+## Interface: 50504
+## Title: |cff00cc66Hide|r |cffffffffAnything|r
+## Notes: Hide any UI element with a simple toggle. Frame list, profiles, combat protection.
+## Notes-deDE: Verstecke jedes UI-Element per einfachem Toggle. Frame-Liste, Profile, Kampfschutz.
+## Author: JugoBetrugoTV
+## X-License: All Rights Reserved
+## Version: 1.10.0
+## SavedVariables: HideAnythingDB
+## IconTexture: Interface\Icons\INV_Misc_Eye_02
+## AddonCompartmentFunc: HideAnything_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: HideAnything_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: HideAnything_OnAddonCompartmentLeave
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
+Locales.lua
+
+Config.lua
+CatalogExtra.lua
+Feedback.lua
+Core.lua
+Highlight.lua
+FrameSelector.lua
+
+Tooltips.lua
+Minimap.lua
+FloatingButton.lua
+UI.lua
+SlashCommands.lua
+Profiles.lua
+Backups.lua
+Doctor.lua

@@ -1,0 +1,11 @@
+# packager output and local builds
+.release/
+*.zip
+
+# editors and operating systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

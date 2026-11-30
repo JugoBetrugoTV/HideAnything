@@ -1,0 +1,33 @@
+name: Suggestion
+description: A frame that cannot be hidden yet, or an idea for a new feature.
+labels: ["suggestion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or German is fine. For a frame that is missing from the list, `/hide id` shows its exact name - please include it.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+
+  - type: input
+    id: frame
+    attributes:
+      label: Frame name (from /hide id), if it is about a frame
+      placeholder: e.g. TomTomCrazyArrow
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Game client
+      multiple: true
+      options:
+        - Retail
+        - Classic Era / Hardcore / Season
+        - TBC Classic / Anniversary
+        - Mists of Pandaria Classic
+        - WoW Forever

@@ -1,0 +1,61 @@
+Hide Anything
+Copyright (c) 2026 JugoBetrugoTV
+All Rights Reserved.
+
+
+TERMS OF USE
+
+You are permitted to download this addon and use it privately with your own
+copy of World of Warcraft, and to modify it for your own personal use.
+
+Without prior written permission from the copyright holder, you may NOT:
+
+  * redistribute this addon or any part of it, in original or modified form;
+  * upload it to any website, addon manager, repository or file host,
+    including but not limited to CurseForge, Wago, WoWInterface and GitHub;
+  * bundle or include it with any other addon, UI compilation or package;
+  * publish derivative works based on it;
+  * sell it, or charge any fee for access to it.
+
+The official distribution channels are the author's own project page on Wago
+Addons (addons.wago.io) and the Releases page of the author's own GitHub
+repository. Copies obtained anywhere else are not authorised. Earlier versions
+were published on CurseForge; that page is no longer maintained by the author.
+
+The source code is published in the author's GitHub repository so that it can
+be read and reviewed. As far as GitHub's Terms of Service require it, other
+GitHub users may view and fork that public repository on GitHub. This does not
+grant any of the rights listed above.
+
+
+CONTRIBUTIONS
+
+Bug reports and suggestions are welcome as issues in the official GitHub
+repository or as comments on the official Wago page. Because this addon is not
+released under an open source licence, code contributions (including pull
+requests) can only be accepted with a separate agreement in writing.
+
+
+THIRD-PARTY COMPONENTS
+
+The libraries below are NOT covered by the terms above. They are embedded
+unmodified, as published by their authors, remain the work of their
+respective authors, and are distributed under their own terms as set by
+their upstream projects:
+
+  Libs/LibStub/LibStub.lua                            LibStub (Public Domain,
+                                                      as stated in the file)
+  Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua    CallbackHandler-1.0 (Ace3)
+  Libs/LibDataBroker-1.1/LibDataBroker-1.1.lua        LibDataBroker-1.1
+  Libs/LibDBIcon-1.0/LibDBIcon-1.0.lua                LibDBIcon-1.0
+
+World of Warcraft and Blizzard Entertainment are trademarks or registered
+trademarks of Blizzard Entertainment, Inc. This addon is not affiliated with
+or endorsed by Blizzard Entertainment.
+
+
+NO WARRANTY
+
+This addon is provided "as is", without warranty of any kind, express or
+implied. The copyright holder is not liable for any claim, damages or other
+liability arising from its use.
