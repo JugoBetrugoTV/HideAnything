@@ -4,7 +4,7 @@
 ## Notes-deDE: Verstecke jedes UI-Element per einfachem Toggle. Frame-Liste, Profile, Kampfschutz.
 ## Author: JugoBetrugoTV
 ## X-License: All Rights Reserved
-## Version: 1.10.0
+## Version: 1.10.1
 ## SavedVariables: HideAnythingDB
 ## IconTexture: Interface\Icons\INV_Misc_Eye_02
 

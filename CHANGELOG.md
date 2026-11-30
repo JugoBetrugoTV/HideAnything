@@ -6,6 +6,12 @@ user report.
 
 ---
 
+## 1.10.1
+
+### Changed
+- Hide Anything is released on Wago and GitHub only. Links and texts in the
+  README, license and changelog now point there.
+
 ## 1.10.0
 
 Feature release: automation per situation, quicker commands, more conditions.
