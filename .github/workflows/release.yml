@@ -73,3 +73,4 @@ jobs:
           name: HideAnything
           path: .release/*.zip
           if-no-files-found: error
+          include-hidden-files: true   # .release is a dot folder
