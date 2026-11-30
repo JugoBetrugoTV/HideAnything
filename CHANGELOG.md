@@ -11,8 +11,8 @@ user report.
 Feature release: automation per situation, quicker commands, more conditions.
 
 > **New home: Wago and GitHub.** From this version on, Hide Anything is
-> released only on Wago and on GitHub (Releases page). The CurseForge page gets
-> no more updates. Bugs and ideas: open a GitHub issue (paste
+> released only on Wago and on GitHub (Releases page). Bugs and ideas: open a
+> GitHub issue (paste
 > `/hide doctor copy`) or comment on the Wago page.
 
 ### Added
@@ -145,7 +145,7 @@ Feature release: automation per situation, quicker commands, more conditions.
   Shamans, in the Action Bars section. It is offered only on clients that
   actually have that bar. The existing "Totems" entry is now called **Totem
   Timers** to make clear it is the small duration icons, not the bar. (Thanks
-  to the CurseForge user who asked.)
+  to the user who asked.)
 
 - **The raid leader panel is now easy to find.** It was already in the list
   as "Raid Frame Manager", a name few people search for. It is now called
@@ -334,7 +334,7 @@ Feature release: automation per situation, quicker commands, more conditions.
   checks that every translation has the same placeholders as the English text
   (a mismatch would raise a Lua error for players of that language only).
 - **Lua error in `ContainerFrame.lua` ("attempt to index local 'itemButton'")
-  when the bag bar is hidden** (CurseForge report). I cannot reproduce it, so
+  when the bag bar is hidden** (user report). I cannot reproduce it, so
   this is the cause I can see in the code: unhiding a frame - or the mouseover
   mode, which keeps hidden frames "shown at alpha 0" - called Show() on every
   hidden frame, including ones Blizzard keeps closed on purpose. Forcing a bag
@@ -346,7 +346,7 @@ Feature release: automation per situation, quicker commands, more conditions.
   only when needed (party frame while solo, loot rolls ...) closed. Edit Mode
   reveal still shows what it needs to. If the error remains, tell me which
   entries were hidden (`/hide list`) and whether Mouseover reveal is on.
-- **Micro menu / bags flashing and showing tooltips while hidden** (CurseForge
+- **Micro menu / bags flashing and showing tooltips while hidden** (user
   report). I could not reproduce this in the game, so these are the causes I
   could find in the code, all fixed:
   - **Mouseover reveal could see a cursor that was not there.** Besides the
@@ -402,7 +402,7 @@ Feature release: automation per situation, quicker commands, more conditions.
   the extra switches show up as hidden in their own entries. Switches a client
   does not have are skipped, and settings saved earlier are brought in line at
   the next login. (Names drawn by nameplates are a different system - see the
-  Nameplates section.) Reported on CurseForge.
+  Nameplates section.) Reported by a user.
 - Small helper rows in the frame list (the highlight switch, "Recently
   hidden", section headers) are recycled between refreshes, and a recycled row
   kept its previous click handler. When a row came back in a different role, a

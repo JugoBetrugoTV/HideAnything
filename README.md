@@ -9,13 +9,11 @@ included.
 
 ## Download
 
-- **Wago:** search for *Hide Anything* in the Wago app or on addons.wago.io.
+- **Wago:** [addons.wago.io/addons/L6JbkR6v](https://addons.wago.io/addons/L6JbkR6v),
+  or search for *Hide Anything* in the Wago app.
 - **GitHub:** the zip on the [Releases](../../releases) page. Unpack it into
   `World of Warcraft\_retail_\Interface\AddOns` (or the folder of your
   Classic client), so that it ends in `AddOns\HideAnything\`.
-
-> Hide Anything is no longer published on CurseForge. The copy there is not
-> updated any more - please switch to Wago or GitHub.
 
 ## What it does
 

@@ -12,15 +12,14 @@ Without prior written permission from the copyright holder, you may NOT:
 
   * redistribute this addon or any part of it, in original or modified form;
   * upload it to any website, addon manager, repository or file host,
-    including but not limited to CurseForge, Wago, WoWInterface and GitHub;
+    including but not limited to Wago, WoWInterface and GitHub;
   * bundle or include it with any other addon, UI compilation or package;
   * publish derivative works based on it;
   * sell it, or charge any fee for access to it.
 
 The official distribution channels are the author's own project page on Wago
 Addons (addons.wago.io) and the Releases page of the author's own GitHub
-repository. Copies obtained anywhere else are not authorised. Earlier versions
-were published on CurseForge; that page is no longer maintained by the author.
+repository. Copies obtained anywhere else are not authorised.
 
 The source code is published in the author's GitHub repository so that it can
 be read and reviewed. As far as GitHub's Terms of Service require it, other
