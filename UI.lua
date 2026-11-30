@@ -843,7 +843,18 @@ function HA:GetWindowScale()
 end
 
 function HA:ApplyWindowScale()
-    panel:SetScale(self:GetWindowScale())
+    local new = self:GetWindowScale()
+    local old = panel:GetScale()
+    if type(old) ~= "number" or old <= 0 then old = 1 end
+    local left, top = panel:GetLeft(), panel:GetTop()
+    panel:SetScale(new)
+    -- The anchor offsets count in the window's own scale, so a new scale
+    -- would move the window (bigger: right and down). Keep its top-left
+    -- corner where it was on screen.
+    if math.abs(new - old) > 0.001 and type(left) == "number" and type(top) == "number" then
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / new, top * old / new)
+    end
 end
 
 -- Back to the middle of the screen at the normal size and scale (for a
@@ -2320,12 +2331,16 @@ local function BuildSettingsTab(parent)
 
     -- Pick a profile for a situation: click = next, right-click = previous.
     -- Slot 0 is "none" (automatic switching off for that situation).
-    local function AddProfileCycle(card, labelText, descText, context)
+    -- getFn / setFn: read and write the slot; default is the situation slot
+    -- `context` (a spec row passes its own pair)
+    local function AddProfileCycle(card, labelText, descText, context, getFn, setFn)
         local row = NewRow(card, labelText, descText, 162, 44)
+        getFn = getFn or function() return HA:GetAutoProfile(context) end
+        setFn = setFn or function(name) HA:SetAutoProfile(context, name) end
 
         local btn
         local function Refresh()
-            local assigned = HA:GetAutoProfile(context)
+            local assigned = getFn()
             if assigned then
                 btn._label:SetText("|cff666670<|r  " .. TruncateText(assigned, 16) .. "  |cff666670>|r")
                 btn._label:SetTextColor(ACCENT_R, ACCENT_G, ACCENT_B)
@@ -2341,12 +2356,12 @@ local function BuildSettingsTab(parent)
             table.sort(names, function(a, b) return strlower(a) < strlower(b) end)
 
             local idx = 0
-            local current = HA:GetAutoProfile(context)
+            local current = getFn()
             for i, n in ipairs(names) do
                 if n == current then idx = i break end
             end
             idx = (idx + dir) % (#names + 1)         -- 0 = none, 1..#names = profiles
-            HA:SetAutoProfile(context, idx > 0 and names[idx] or nil)
+            setFn(idx > 0 and names[idx] or nil)
             HA:RefreshSettingsRows()
         end
 
@@ -2710,6 +2725,21 @@ local function BuildSettingsTab(parent)
     for _, ctx in ipairs(HA.AUTO_PROFILE_CONTEXTS) do
         local key = strupper(ctx)
         AddProfileCycle(c, L["AUTO_CTX_" .. key], L["AUTO_CTX_" .. key .. "_TT"], ctx)
+    end
+
+    -- one profile per specialization (only on clients that have them)
+    local specs = HA:GetSpecList()
+    if #specs > 0 then
+        c = NewCard(pAuto, L["CFG_SEC_SPECS"])
+        for _, spec in ipairs(specs) do
+            local id = spec.id
+            local label = (spec.icon and ("|T" .. tostring(spec.icon) .. ":16:16:0:0|t ") or "") .. spec.name
+            AddProfileCycle(c, label, L["CFG_AUTO_SPEC_TT"], nil,
+                function() return HA:GetSpecAutoProfile(id) end,
+                -- like the situation rows: takes effect at the next spec
+                -- change or zone change, not while clicking through profiles
+                function(name) HA:SetSpecAutoProfile(id, name) end)
+        end
     end
 
     c = NewCard(pAuto, L["CFG_SEC_CHARACTERS"])
@@ -4729,6 +4759,11 @@ function HA:RefreshProfileList()
                 tags = tags .. "  |cff66aaff[" .. (L["AUTO_CTX_" .. strupper(ctx)] or ctx) .. "]|r"
             end
         end
+        for _, spec in ipairs(self:GetSpecList()) do
+            if self:GetSpecAutoProfile(spec.id) == profileName then
+                tags = tags .. "  |cff66aaff[" .. spec.name .. "]|r"
+            end
+        end
         row._nameLabel:SetText(ACCENT_HEX .. profileName .. "|r" .. tags)
 
         -- info line: what is in it
@@ -4836,8 +4871,12 @@ local function BuildAboutTab(parent)
         { plain(L["ABOUT_AUTHOR"] or "Author"), "|cffffffffJugoBetrugoTV|r" },
         { plain(L["CFG_EDITION_LABEL"] or "Edition"), "|cff" .. edColor .. edName .. "|r"
             .. (clientVer and ("  |cff707078" .. clientVer .. "  (" .. tostring(HA.tocVersion or 0) .. ")|r") or "") },
-        { "|cff9146ffTwitch|r", "|cffcccccctwitch.tv/JugoBetrugoTV|r" },
-        { "|cff5865f2Discord|r", "|cffccccccdiscord.gg/rv2BsbE|r" },
+        -- third field: the link a click puts into a copy window (the game
+        -- cannot open a browser)
+        { "|cffff8a00Wago|r", "|cffccccccaddons.wago.io/addons/L6JbkR6v|r", HA.LINKS.wago },
+        { "|cffeeeeeeGitHub|r", "|cffccccccgithub.com/JugoBetrugoTV/HideAnything|r", HA.LINKS.github },
+        { "|cff9146ffTwitch|r", "|cffcccccctwitch.tv/JugoBetrugoTV|r", "https://twitch.tv/JugoBetrugoTV" },
+        { "|cff5865f2Discord|r", "|cffccccccdiscord.gg/rv2BsbE|r", "https://discord.gg/rv2BsbE" },
     }
     local info = Card(L["ABOUT_SEC_INFO"], 26 + #infoLines * 18 + 8)
     for i, line in ipairs(infoLines) do
@@ -4851,7 +4890,23 @@ local function BuildAboutTab(parent)
         v:SetPoint("TOPLEFT", info, "TOPLEFT", 130, -26 - (i - 1) * 18)
         v:SetWidth(RW - 130)
         v:SetJustifyH("LEFT")
+        v:SetWordWrap(false)
         v:SetText(line[2])
+        if line[3] then
+            local url, title = line[3], line[1]
+            local hit = CreateFrame("Button", nil, info)
+            hit:SetPoint("TOPLEFT", info, "TOPLEFT", 12, -24 - (i - 1) * 18)
+            hit:SetPoint("TOPRIGHT", info, "TOPRIGHT", -12, -24 - (i - 1) * 18)
+            hit:SetHeight(18)
+            hit:SetScript("OnClick", function() HA:ShowExportDialog(url, title) end)
+            hit:SetScript("OnEnter", function(selfBtn)
+                GameTooltip:SetOwner(selfBtn, "ANCHOR_TOP")
+                GameTooltip:AddLine(url, 1, 1, 1)
+                GameTooltip:AddLine(L["ABOUT_LINK_COPY_TT"], 0.55, 0.55, 0.6, true)
+                GameTooltip:Show()
+            end)
+            hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
     end
 
     ---------------------------------------------------------------------
@@ -4921,8 +4976,8 @@ local function BuildAboutTab(parent)
             panel:Hide()
         end },
     }
-    if HA.ShowDoctorReport then
-        specs[#specs + 1] = { "/hide doctor", function() HA:ShowDoctorReport() end }
+    if HA.ShowBugReport then
+        specs[#specs + 1] = { L["ABOUT_BTN_BUG"], function() HA:ShowBugReport() end }
     end
     local bw = math.floor((RW - 6 * (#specs - 1)) / #specs)
     for i, spec in ipairs(specs) do

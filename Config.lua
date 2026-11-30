@@ -74,6 +74,13 @@ HA.EDITION_COLORS = {
     mop     = "66dd88",
 }
 
+-- Where the addon lives (shown in the About tab, used by /hide bug)
+HA.LINKS = {
+    wago   = "https://addons.wago.io/addons/L6JbkR6v",
+    github = "https://github.com/JugoBetrugoTV/HideAnything",
+    issues = "https://github.com/JugoBetrugoTV/HideAnything/issues/new/choose",
+}
+
 -- True on the WoW Forever client line. Kept as a field so other files do not
 -- have to repeat the string comparison.
 HA.isForever = (HA.edition == "forever")
@@ -192,6 +199,7 @@ HA.DEFAULTS = {
     cvarPrev = {},           -- cvar -> value the player had before it was hidden (non-switch CVars)
     autoPerCharacter = false, -- true: each character keeps its own autoProfiles
     charAutoProfiles = {},   -- "Name-Realm" -> { situation -> profile name }
+    specAutoProfiles = {},   -- "Name-Realm" -> { specID -> profile name }
     backups  = {},           -- safety copies of the hide set (see Backups.lua)
 
     floatingButton = {
@@ -711,6 +719,19 @@ function HA:InitDB()
     else
         for key, map in pairs(db.charAutoProfiles) do
             if type(key) ~= "string" or type(map) ~= "table" then db.charAutoProfiles[key] = nil end
+        end
+    end
+    if type(db.specAutoProfiles) ~= "table" then
+        db.specAutoProfiles = {}
+    else
+        for key, map in pairs(db.specAutoProfiles) do
+            if type(key) ~= "string" or type(map) ~= "table" then
+                db.specAutoProfiles[key] = nil
+            else
+                for specID, assigned in pairs(map) do
+                    if type(specID) ~= "number" or type(assigned) ~= "string" then map[specID] = nil end
+                end
+            end
         end
     end
     if type(db.autoPerCharacter) ~= "boolean" then db.autoPerCharacter = false end

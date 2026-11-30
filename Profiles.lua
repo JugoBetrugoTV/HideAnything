@@ -415,10 +415,83 @@ function HA:GetAutoMap(create)
     return db.autoProfiles
 end
 
--- Calls fn(map) for the shared table and every character's table
+-- Calls fn(map) for the shared table, every character's table and every
+-- character's specialization table (rename / delete keep them all in step)
 function HA:ForEachAutoMap(fn)
     fn(self.db.autoProfiles)
     for _, map in pairs(self.db.charAutoProfiles or {}) do fn(map) end
+    for _, map in pairs(self.db.specAutoProfiles or {}) do fn(map) end
+end
+
+---------------------------------------------------------------------------
+-- Specialization profiles (clients with specializations: Retail, MoP
+-- Classic). Specs belong to a character, so the assignments are always per
+-- character: db.specAutoProfiles["Name-Realm"][specID] = profile name.
+-- A situation that has its own profile wins; the spec profile is used
+-- everywhere else.
+---------------------------------------------------------------------------
+local function SpecAPI()
+    return type(GetSpecialization) == "function" and type(GetSpecializationInfo) == "function"
+end
+
+-- specID, name, icon of the active specialization, or nil
+function HA:GetCurrentSpec()
+    if not SpecAPI() then return nil end
+    local okIdx, index = pcall(GetSpecialization)
+    if not okIdx or type(index) ~= "number" or index < 1 then return nil end
+    local ok, id, name, _, icon = pcall(GetSpecializationInfo, index)
+    if not ok or type(id) ~= "number" or id <= 0 then return nil end
+    return id, name, icon
+end
+
+-- { { id, name, icon }, ... } for the player's class; empty where the client
+-- has no specializations
+function HA:GetSpecList()
+    local list = {}
+    if not SpecAPI() or type(GetNumSpecializations) ~= "function" then return list end
+    local okN, count = pcall(GetNumSpecializations)
+    if not okN or type(count) ~= "number" then return list end
+    for i = 1, math.min(count, 4) do
+        local ok, id, name, _, icon = pcall(GetSpecializationInfo, i)
+        if ok and type(id) == "number" and id > 0 then
+            list[#list + 1] = { id = id, name = tostring(name or id), icon = icon }
+        end
+    end
+    return list
+end
+
+function HA:GetSpecMap(create)
+    local db = self.db
+    if not db then return nil end
+    if type(db.specAutoProfiles) ~= "table" then db.specAutoProfiles = {} end
+    local key = self:GetCharKey()
+    if not db.specAutoProfiles[key] and create then db.specAutoProfiles[key] = {} end
+    return db.specAutoProfiles[key]
+end
+
+-- The profile assigned to a specialization of this character, or nil
+function HA:GetSpecAutoProfile(specID)
+    local map = self:GetSpecMap()
+    local name = map and type(specID) == "number" and map[specID]
+    if name and self.db.profiles[name] then return name end
+    return nil
+end
+
+-- name == nil / "" clears the slot. Returns true on success.
+function HA:SetSpecAutoProfile(specID, name)
+    if type(specID) ~= "number" then return false end
+    local map = self:GetSpecMap(true)
+    if not name or name == "" then
+        map[specID] = nil
+        if not next(map) then self.db.specAutoProfiles[self:GetCharKey()] = nil end
+        return true
+    end
+    if not self.db.profiles[name] then
+        self:Print(self.L["PROFILE_NOT_FOUND"]:format(name))
+        return false
+    end
+    map[specID] = name
+    return true
 end
 
 -- The profile assigned to a situation, or nil (also nil if it was deleted)
@@ -455,6 +528,9 @@ local function IsAutoAssigned(self, profileName)
     for _, assigned in pairs(self:GetAutoMap() or {}) do
         if assigned == profileName then return true end
     end
+    for _, assigned in pairs(self:GetSpecMap() or {}) do
+        if assigned == profileName then return true end
+    end
     return false
 end
 
@@ -463,7 +539,9 @@ end
 -- situation, when that profile is already active, or while in combat.
 function HA:ApplyAutoProfile()
     local map = self.db and self:GetAutoMap()
-    if not map or not next(map) or self._peeking then
+    local specMap = self.db and self:GetSpecMap()
+    local hasAny = (map and next(map)) or (specMap and next(specMap))
+    if not hasAny or self._peeking then
         self._autoProfilePending = false
         return
     end
@@ -474,14 +552,21 @@ function HA:ApplyAutoProfile()
     self._autoProfilePending = false
     if self:GetSetting("locked") then return end   -- lock mode: only the player changes the set
 
-    -- Only react to a change of situation (or the first check after login):
-    -- a profile loaded by hand stays until the player actually moves between
-    -- open world, dungeon, raid, battleground or arena.
+    -- Only react to a change of situation or specialization (or the first
+    -- check after login): a profile loaded by hand stays until the player
+    -- actually moves between open world, dungeon, raid, battleground or
+    -- arena, or switches spec.
     local context = self:GetAutoProfileContext()
-    if self._lastAutoContext == context then return end
+    local specID, specName = self:GetCurrentSpec()
+    if self._lastAutoContext == context and self._lastAutoSpec == specID then return end
     self._lastAutoContext = context
+    self._lastAutoSpec = specID
 
-    local target = self:GetAutoProfile(context)
+    -- the situation's own profile first, otherwise the spec's
+    local target, reason = self:GetAutoProfile(context), context
+    if not target and specID then
+        target, reason = self:GetSpecAutoProfile(specID), specName or context
+    end
     if not target or self.db.activeProfile == target then return end
 
     -- Edits made while a profile was active would be lost the moment another
@@ -494,7 +579,7 @@ function HA:ApplyAutoProfile()
         self._autoSynced = true
     end
 
-    self:LoadProfile(target, context)
+    self:LoadProfile(target, reason)
     self._autoSynced = nil
 end
 

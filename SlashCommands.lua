@@ -112,6 +112,7 @@ local ALIASES = {
     opacity = "alpha",
     search = "find", f = "find",
     identify = "id", fstack = "id",
+    report = "bug", bugreport = "bug", issue = "bug",
 }
 
 COMMANDS[""]        = function() HA:PrintHelp() end
@@ -302,6 +303,7 @@ COMMANDS.focus   = function() HA:ToggleFocus() end
 COMMANDS.doctor  = function(args)
     if strlower(args) == "copy" then HA:ShowDoctorReport() else HA:PrintDoctorReport() end
 end
+COMMANDS.bug     = function() HA:ShowBugReport() end
 
 COMMANDS.backup = function()
     if HA:CreateBackup("manual") then
@@ -354,11 +356,34 @@ COMMANDS.auto = function(args)
             HA:Print(("  %-14s %s"):format(L["AUTO_CTX_" .. strupper(ctx)] or ctx,
                 name and ("|cffffffff" .. name .. "|r") or "|cff666670-|r"))
         end
+        for _, spec in ipairs(HA:GetSpecList()) do
+            local name = HA:GetSpecAutoProfile(spec.id)
+            HA:Print(("  %-14s %s"):format(spec.name,
+                name and ("|cffffffff" .. name .. "|r") or "|cff666670-|r"))
+        end
         HA:Print("|cff888888" .. L["HELP_AUTO"] .. "|r")
+        if HA:GetCurrentSpec() then HA:Print("|cff888888" .. L["HELP_AUTO_SPEC"] .. "|r") end
         return
     end
 
     local ctxWord, name = SplitFirst(args)
+
+    -- /hide auto spec <profile|none>: the current specialization
+    if ctxWord == "spec" then
+        local specID, specName = HA:GetCurrentSpec()
+        if not specID then HA:Print(L["AUTOPROFILE_NO_SPEC"]); return end
+        local lowered = strlower(name)
+        if name == "" or lowered == "none" or lowered == "off" or lowered == "-" then
+            HA:SetSpecAutoProfile(specID, nil)
+            HA:Print(L["AUTOPROFILE_CLEARED"]:format(specName))
+        elseif HA:SetSpecAutoProfile(specID, name) then
+            HA:Print(L["AUTOPROFILE_SET"]:format(specName, name))
+            HA._lastAutoContext = nil
+            HA:ApplyAutoProfile()
+        end
+        if HA.RefreshSettingsRows then HA:RefreshSettingsRows() end
+        return
+    end
     local ctx = AUTO_CTX_ALIASES[ctxWord]
     if not ctx then HA:Print(L["HELP_AUTO"]); return end
 
@@ -456,7 +481,7 @@ local HELP_GROUPS = {
     { "HELP_GROUP_PROFILES", { "HELP_PROFILE", "HELP_PROFILE_MORE", "HELP_PROFILES", "HELP_AUTO",
                                "HELP_BACKUP", "HELP_ROLLBACK" } },
     { "HELP_GROUP_OTHER",    { "HELP_LOCK", "HELP_UNLOCK", "HELP_STATUS", "HELP_MINIMAP", "HELP_BUTTON",
-                               "HELP_RESET", "HELP_FOREVER", "HELP_DOCTOR", "HELP_DEBUG" } },
+                               "HELP_RESET", "HELP_FOREVER", "HELP_DOCTOR", "HELP_BUG", "HELP_DEBUG" } },
 }
 
 function HA:PrintHelp()

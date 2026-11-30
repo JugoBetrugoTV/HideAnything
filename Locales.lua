@@ -602,6 +602,19 @@ HA.LOCALES["enUS"] = {
     CFG_WINDOW_RESET_BTN     = "Reset",
     CFG_KEY_CONFLICT_SELF    = "Same key as %s - only one of the two works.",
     CFG_KEY_CONFLICT_GAME    = "Also a WoW key binding (%s) - this shortcut takes the key first.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [profile/none]|r - Load a profile automatically for your current specialization",
+    AUTOPROFILE_NO_SPEC      = "No specialization is active (or this client has none).",
+    CFG_SEC_SPECS            = "Specializations",
+    CFG_AUTO_SPEC_TT         = "Profile loaded when you switch to this specialization (this character only). A situation above with its own profile comes first. Click: next profile, right-click: previous.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Report a bug: where to report it and a diagnostic report, ready to copy",
+    BUG_TITLE                = "Report a bug",
+    BUG_INTRO                = "Please report bugs here (English or German):",
+    BUG_PASTE                = "Copy this whole text (Ctrl+C) and paste it into your report:",
+    ABOUT_BTN_BUG            = "Report a bug",
+    ABOUT_LINK_COPY_TT       = "Click to copy the link.",
+    WHATSNEW_111_1           = "Profiles per specialization: Settings > Automatic profiles, or |cff00cc66/hide auto spec <profile>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (or the button in the About tab) shows where to report a bug, with a report to paste.",
+    WHATSNEW_111_3           = "Hide Anything now comes from Wago and GitHub - the links are in the About tab.",
 }
 
 ---------------------------------------------------------------------------
@@ -1174,6 +1187,19 @@ HA.LOCALES["deDE"] = {
     CFG_WINDOW_RESET_BTN     = "Zurücksetzen",
     CFG_KEY_CONFLICT_SELF    = "Gleiche Taste wie %s - nur eine der beiden funktioniert.",
     CFG_KEY_CONFLICT_GAME    = "Auch eine WoW-Tastenbelegung (%s) - dieses Kürzel bekommt die Taste zuerst.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [Profil/none]|r - Profil automatisch für deine aktuelle Spezialisierung laden",
+    AUTOPROFILE_NO_SPEC      = "Keine Spezialisierung aktiv (oder dieser Client hat keine).",
+    CFG_SEC_SPECS            = "Spezialisierungen",
+    CFG_AUTO_SPEC_TT         = "Profil, das geladen wird, wenn du zu dieser Spezialisierung wechselst (nur dieser Charakter). Eine Situation oben mit eigenem Profil hat Vorrang. Klick: nächstes Profil, Rechtsklick: vorheriges.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Fehler melden: wo du ihn meldest und ein Diagnosebericht zum Kopieren",
+    BUG_TITLE                = "Fehler melden",
+    BUG_INTRO                = "Fehler bitte hier melden (Deutsch oder Englisch):",
+    BUG_PASTE                = "Kopiere den ganzen Text (Strg+C) und füge ihn in deine Meldung ein:",
+    ABOUT_BTN_BUG            = "Fehler melden",
+    ABOUT_LINK_COPY_TT       = "Klicken, um den Link zu kopieren.",
+    WHATSNEW_111_1           = "Profile pro Spezialisierung: Einstellungen > Automatische Profile, oder |cff00cc66/hide auto spec <Profil>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (oder der Knopf im Info-Tab) zeigt, wo du Fehler meldest, samt Bericht zum Einfügen.",
+    WHATSNEW_111_3           = "Hide Anything gibt es jetzt über Wago und GitHub - die Links stehen im Info-Tab.",
 }
 
 ---------------------------------------------------------------------------
@@ -1740,6 +1766,19 @@ HA.LOCALES["frFR"] = {
     CFG_WINDOW_RESET_BTN     = "Réinitialiser",
     CFG_KEY_CONFLICT_SELF    = "Même touche que %s - une seule des deux fonctionne.",
     CFG_KEY_CONFLICT_GAME    = "Aussi un raccourci de WoW (%s) - ce raccourci reçoit la touche en premier.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [profil/none]|r - Charger un profil automatiquement pour votre spécialisation actuelle",
+    AUTOPROFILE_NO_SPEC      = "Aucune spécialisation active (ou ce client n'en a pas).",
+    CFG_SEC_SPECS            = "Spécialisations",
+    CFG_AUTO_SPEC_TT         = "Profil chargé quand vous passez à cette spécialisation (ce personnage uniquement). Une situation ci-dessus avec son propre profil passe en premier. Clic : profil suivant, clic droit : précédent.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Signaler un bug : où le signaler et un rapport de diagnostic à copier",
+    BUG_TITLE                = "Signaler un bug",
+    BUG_INTRO                = "Merci de signaler les bugs ici (en anglais ou en allemand) :",
+    BUG_PASTE                = "Copiez tout ce texte (Ctrl+C) et collez-le dans votre signalement :",
+    ABOUT_BTN_BUG            = "Signaler un bug",
+    ABOUT_LINK_COPY_TT       = "Cliquez pour copier le lien.",
+    WHATSNEW_111_1           = "Profils par spécialisation : Options > Profils automatiques, ou |cff00cc66/hide auto spec <profil>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (ou le bouton de l'onglet À propos) indique où signaler un bug, avec un rapport à coller.",
+    WHATSNEW_111_3           = "Hide Anything est désormais disponible sur Wago et GitHub - les liens sont dans l'onglet À propos.",
 }
 
 ---------------------------------------------------------------------------
@@ -2306,6 +2345,19 @@ HA.LOCALES["esES"] = {
     CFG_WINDOW_RESET_BTN     = "Restablecer",
     CFG_KEY_CONFLICT_SELF    = "Misma tecla que %s - solo funciona una de las dos.",
     CFG_KEY_CONFLICT_GAME    = "También es un atajo de WoW (%s) - este atajo recibe la tecla primero.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [perfil/none]|r - Cargar un perfil automáticamente para tu especialización actual",
+    AUTOPROFILE_NO_SPEC      = "No hay ninguna especialización activa (o este cliente no tiene).",
+    CFG_SEC_SPECS            = "Especializaciones",
+    CFG_AUTO_SPEC_TT         = "Perfil que se carga al cambiar a esta especialización (solo este personaje). Una situación de arriba con perfil propio tiene prioridad. Clic: perfil siguiente, clic derecho: anterior.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Reportar un error: dónde reportarlo y un informe de diagnóstico para copiar",
+    BUG_TITLE                = "Reportar un error",
+    BUG_INTRO                = "Reporta los errores aquí (en inglés o alemán):",
+    BUG_PASTE                = "Copia todo este texto (Ctrl+C) y pégalo en tu reporte:",
+    ABOUT_BTN_BUG            = "Reportar error",
+    ABOUT_LINK_COPY_TT       = "Haz clic para copiar el enlace.",
+    WHATSNEW_111_1           = "Perfiles por especialización: Opciones > Perfiles automáticos, o |cff00cc66/hide auto spec <perfil>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (o el botón de la pestaña Acerca de) muestra dónde reportar un error, con un informe para pegar.",
+    WHATSNEW_111_3           = "Hide Anything ahora se obtiene en Wago y GitHub - los enlaces están en la pestaña Acerca de.",
 }
 
 ---------------------------------------------------------------------------
@@ -2872,6 +2924,19 @@ HA.LOCALES["ruRU"] = {
     CFG_WINDOW_RESET_BTN     = "Сбросить",
     CFG_KEY_CONFLICT_SELF    = "Та же клавиша, что и у %s - работает только одна из двух.",
     CFG_KEY_CONFLICT_GAME    = "Также назначение клавиш WoW (%s) - это сочетание получает клавишу первым.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [профиль/none]|r - Автоматически загружать профиль для текущей специализации",
+    AUTOPROFILE_NO_SPEC      = "Нет активной специализации (или в этом клиенте их нет).",
+    CFG_SEC_SPECS            = "Специализации",
+    CFG_AUTO_SPEC_TT         = "Профиль, который загружается при переключении на эту специализацию (только этот персонаж). Ситуация выше со своим профилем важнее. Клик: следующий профиль, правый клик: предыдущий.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Сообщить об ошибке: куда писать и диагностический отчёт для копирования",
+    BUG_TITLE                = "Сообщить об ошибке",
+    BUG_INTRO                = "Сообщайте об ошибках здесь (на английском или немецком):",
+    BUG_PASTE                = "Скопируйте весь этот текст (Ctrl+C) и вставьте его в сообщение:",
+    ABOUT_BTN_BUG            = "Сообщить об ошибке",
+    ABOUT_LINK_COPY_TT       = "Нажмите, чтобы скопировать ссылку.",
+    WHATSNEW_111_1           = "Профили по специализации: Настройки > Автоматические профили, или |cff00cc66/hide auto spec <профиль>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (или кнопка на вкладке «О дополнении») показывает, куда сообщать об ошибках, и отчёт для вставки.",
+    WHATSNEW_111_3           = "Hide Anything теперь распространяется через Wago и GitHub - ссылки на вкладке «О дополнении».",
 }
 
 ---------------------------------------------------------------------------
@@ -3438,6 +3503,19 @@ HA.LOCALES["itIT"] = {
     CFG_WINDOW_RESET_BTN     = "Ripristina",
     CFG_KEY_CONFLICT_SELF    = "Stesso tasto di %s - funziona solo uno dei due.",
     CFG_KEY_CONFLICT_GAME    = "Anche un'assegnazione tasti di WoW (%s) - questa scorciatoia riceve il tasto per prima.",
+    HELP_AUTO_SPEC           = "|cff00cc66/hide auto spec [profilo/none]|r - Carica un profilo automaticamente per la specializzazione attuale",
+    AUTOPROFILE_NO_SPEC      = "Nessuna specializzazione attiva (o questo client non ne ha).",
+    CFG_SEC_SPECS            = "Specializzazioni",
+    CFG_AUTO_SPEC_TT         = "Profilo caricato quando passi a questa specializzazione (solo questo personaggio). Una situazione sopra con un proprio profilo ha la precedenza. Clic: profilo successivo, clic destro: precedente.",
+    HELP_BUG                 = "|cff00cc66/hide bug|r - Segnala un bug: dove segnalarlo e un rapporto diagnostico da copiare",
+    BUG_TITLE                = "Segnala un bug",
+    BUG_INTRO                = "Segnala i bug qui (in inglese o tedesco):",
+    BUG_PASTE                = "Copia tutto questo testo (Ctrl+C) e incollalo nella segnalazione:",
+    ABOUT_BTN_BUG            = "Segnala un bug",
+    ABOUT_LINK_COPY_TT       = "Clicca per copiare il link.",
+    WHATSNEW_111_1           = "Profili per specializzazione: Impostazioni > Profili automatici, oppure |cff00cc66/hide auto spec <profilo>|r.",
+    WHATSNEW_111_2           = "|cff00cc66/hide bug|r (o il pulsante nella scheda Informazioni) mostra dove segnalare un bug, con un rapporto da incollare.",
+    WHATSNEW_111_3           = "Hide Anything ora si scarica da Wago e GitHub - i link sono nella scheda Informazioni.",
 }
 
 ---------------------------------------------------------------------------

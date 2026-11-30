@@ -25,7 +25,8 @@ included.
 - Opacity per frame, mouseover reveal, hide only in combat or only out of
   combat.
 - **Profiles:** save, load, export and import; load a profile automatically in
-  the open world, dungeons, raids, battlegrounds or arenas.
+  the open world, dungeons, raids, battlegrounds or arenas, or per
+  specialization.
 - **Safety copies** and `/hide peek`, so "show all" or a reset can be undone.
 - Combat protection: nothing protected is touched in combat.
 - Minimap button, LibDataBroker plugin, addon compartment entry.
@@ -44,12 +45,12 @@ included.
 | `/hide peek` | Show everything for a few seconds |
 | `/hide undo` / `/hide redo` | Undo / redo (Ctrl+Z / Ctrl+Y) |
 | `/hide profile <name>` | Load a profile |
-| `/hide doctor copy` | Diagnostic report for bug reports |
+| `/hide bug` | Where to report a bug, with a report to paste |
 
 ## Reporting a bug
 
 Open an [issue](../../issues/new/choose) or leave a comment on the Wago page.
-Please paste the output of `/hide doctor copy` - it shows the client, what is
+Please paste the output of `/hide bug` - it shows the client, what is
 hidden and how, and other addons that manage the same frames. English or
 German is fine.
 

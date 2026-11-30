@@ -6,6 +6,28 @@ user report.
 
 ---
 
+## 1.11.0
+
+### Added
+- **Profiles per specialization** (Retail, MoP Classic): Settings > Automatic
+  profiles > Specializations, or `/hide auto spec <profile>`. The profile loads
+  when you switch to that spec. Spec choices are per character; a situation
+  (open world, dungeon, raid ...) that has its own profile comes first.
+- **Report a bug:** `/hide bug` (also `/hide report`) and a button in the About
+  tab open a copy window with the GitHub and Wago links and the diagnostic
+  report to paste.
+- **Wago and GitHub in the About tab.** A click on a link line (also Twitch and
+  Discord) opens it in a copy window, since the game cannot open a browser.
+- The doctor report names the active spec and its profile.
+
+### Fixed
+- **Window size moved the window.** Changing the size slider shifted the
+  window (bigger: right and down). Its top-left corner now stays in place.
+
+### Behind the scenes
+- The tests are now part of the repository and run on GitHub for every push
+  and before every release.
+
 ## 1.10.1
 
 ### Changed

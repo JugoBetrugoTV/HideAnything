@@ -96,6 +96,12 @@ function HA:BuildDoctorReport()
     add(("Profile: %s | auto-profile situation: %s | lock mode: %s"):format(
         tostring(db.activeProfile or "none"), self.GetAutoProfileContext and self:GetAutoProfileContext() or "?",
         yesno(self:GetSetting("locked"))))
+    local specID, specName
+    if self.GetCurrentSpec then specID, specName = self:GetCurrentSpec() end
+    if specID then
+        add(("Spec: %s (%d) | spec profile: %s"):format(tostring(specName), specID,
+            tostring(self:GetSpecAutoProfile(specID) or "none")))
+    end
     add(("Options: fade %s | mouseover reveal %s | Edit Mode reveal %s | frame highlight %s"):format(
         onoff(self:GetSetting("fadeEnabled")),
         onoff(self:GetSetting("mouseoverReveal")) .. ((Count(db.mouseoverFrames) > 0) and (" (+" .. Count(db.mouseoverFrames) .. " single frames)") or ""),
@@ -190,6 +196,33 @@ function HA:ShowDoctorReport()
     if self.ShowExportDialog then
         self:ShowExportDialog(text, "Hide Anything doctor")
     else
+        self:PrintDoctorReport()
+    end
+end
+
+-- /hide bug: where to report, then the doctor report to paste there. The
+-- links stay in the copy window too, since the game cannot open a browser.
+function HA:BuildBugReportText()
+    local L = self.L
+    local links = self.LINKS or {}
+    local lines = {
+        L["BUG_INTRO"],
+        "  GitHub: " .. tostring(links.issues),
+        "  Wago:   " .. tostring(links.wago),
+        "",
+        L["BUG_PASTE"],
+        "",
+    }
+    for _, line in ipairs(self:BuildDoctorReport()) do lines[#lines + 1] = line end
+    return table.concat(lines, "\n")
+end
+
+function HA:ShowBugReport()
+    local L = self.L
+    if self.ShowExportDialog then
+        self:ShowExportDialog(self:BuildBugReportText(), L["BUG_TITLE"])
+    else
+        self:Print(L["BUG_INTRO"] .. " " .. tostring(self.LINKS and self.LINKS.issues))
         self:PrintDoctorReport()
     end
 end

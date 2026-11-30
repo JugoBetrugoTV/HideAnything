@@ -32,6 +32,11 @@ HA.eventFrame:RegisterEvent("ADDON_LOADED")
 HA.eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 HA.eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 HA.eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
+-- spec change (specialization profiles); the event does not exist on clients
+-- without specializations, and registering an unknown event throws
+if type(GetSpecialization) == "function" then
+    pcall(HA.eventFrame.RegisterEvent, HA.eventFrame, "PLAYER_SPECIALIZATION_CHANGED")
+end
 
 local pendingQueue = {} -- frames to hide/show after combat ends
 HA.inCombat = false
@@ -217,6 +222,13 @@ HA.eventFrame:SetScript("OnEvent", function(self, event, ...)
             HA:RunLoginReapply()
             HA:ApplyAutoProfile()   -- profile for the zone type we just entered
         end)
+    elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
+        local unit = ...
+        if unit and unit ~= "player" then return end
+        -- the new spec is readable a moment after the event
+        C_Timer.After(0.5, function()
+            if HA.db then HA:ApplyAutoProfile() end
+        end)
     elseif event == "PLAYER_REGEN_DISABLED" then
         HA.inCombat = true
         HA:DebugLog("Entered combat")
@@ -364,6 +376,7 @@ end
 ---------------------------------------------------------------------------
 HA.WHATS_NEW = {
     ["1.10"] = { "WHATSNEW_110_1", "WHATSNEW_110_2", "WHATSNEW_110_3", "WHATSNEW_110_4", "WHATSNEW_110_5" },
+    ["1.11"] = { "WHATSNEW_111_1", "WHATSNEW_111_2", "WHATSNEW_111_3" },
 }
 
 function HA:ShowWhatsNew()
