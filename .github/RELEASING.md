@@ -36,6 +36,18 @@ Release prüfen, ob das Paket stimmt.
 Der Workflow bricht ab, wenn die Tag-Nummer nicht zu einer `.toc` passt oder
 Token/Projekt-ID fehlen. Sonst landet das Zip auf Wago und als GitHub Release.
 
+## WowUp Hub
+
+Der WowUp Hub liest die GitHub Releases direkt: Zip und `release.json` (vom
+Packager) zeigen die Spielversionen. Die Kategorien kommen aus den
+Repo-Topics (`action-bars`, `unit-frames`, `miscellaneous`).
+
+- **Icon:** Settings → General → *Social preview* → `.github/social-preview.png`
+  hochladen (geht nur im Browser).
+- **Screenshots:** Bilder in den Ordner `.previews/` legen und committen. Der
+  Hub nimmt sie beim nächsten Release mit. Ins Addon-Zip kommen sie nicht.
+- **Spendenlinks** (optional): `.github/FUNDING.yml`.
+
 Tags mit `alpha` oder `beta` im Namen (z. B. `v1.11.0-beta1`) werden vom
 Packager als Alpha/Beta hochgeladen. Dafür muss `## Version:` in den
 `.toc`-Dateien genau so lauten (`1.11.0-beta1`).
