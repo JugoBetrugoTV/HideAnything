@@ -4873,7 +4873,7 @@ local function BuildAboutTab(parent)
             .. (clientVer and ("  |cff707078" .. clientVer .. "  (" .. tostring(HA.tocVersion or 0) .. ")|r") or "") },
         -- third field: the link a click puts into a copy window (the game
         -- cannot open a browser)
-        { "|cffff8a00Wago|r", "|cffccccccaddons.wago.io/addons/L6JbkR6v|r", HA.LINKS.wago },
+        { "|cffff8a00Wago|r", "|cffccccccaddons.wago.io/addons/hide-anything|r", HA.LINKS.wago },
         { "|cffeeeeeeGitHub|r", "|cffccccccgithub.com/JugoBetrugoTV/HideAnything|r", HA.LINKS.github },
         { "|cff9146ffTwitch|r", "|cffcccccctwitch.tv/JugoBetrugoTV|r", "https://twitch.tv/JugoBetrugoTV" },
         { "|cff5865f2Discord|r", "|cffccccccdiscord.gg/rv2BsbE|r", "https://discord.gg/rv2BsbE" },

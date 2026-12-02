@@ -431,7 +431,7 @@ check("hidden tile counts on show", fsWith("3", true) ~= nil)
 check("profiles tile", fsWith("2", true) ~= nil)
 check("commands come from the help texts", shown("/hide focus") and shown("/hide peek"))
 check("info card", shown(L["ABOUT_SEC_INFO"]) and shown("JugoBetrugoTV"))
-check("info card shows Wago and GitHub", shown("addons.wago.io/addons/L6JbkR6v") and shown("github.com/JugoBetrugoTV/HideAnything"))
+check("info card shows Wago and GitHub", shown("addons.wago.io/addons/hide-anything") and shown("github.com/JugoBetrugoTV/HideAnything"))
 do
     local bugBtn
     for _, o in ipairs(allObjs) do

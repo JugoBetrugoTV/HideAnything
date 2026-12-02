@@ -9,7 +9,7 @@ included.
 
 ## Download
 
-- **Wago:** [addons.wago.io/addons/L6JbkR6v](https://addons.wago.io/addons/L6JbkR6v),
+- **Wago:** [addons.wago.io/addons/hide-anything](https://addons.wago.io/addons/hide-anything),
   or search for *Hide Anything* in the Wago app.
 - **GitHub:** the zip on the [Releases](../../releases) page. Unpack it into
   `World of Warcraft\_retail_\Interface\AddOns` (or the folder of your

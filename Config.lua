@@ -76,7 +76,7 @@ HA.EDITION_COLORS = {
 
 -- Where the addon lives (shown in the About tab, used by /hide bug)
 HA.LINKS = {
-    wago   = "https://addons.wago.io/addons/L6JbkR6v",
+    wago   = "https://addons.wago.io/addons/hide-anything",
     github = "https://github.com/JugoBetrugoTV/HideAnything",
     issues = "https://github.com/JugoBetrugoTV/HideAnything/issues/new/choose",
 }
