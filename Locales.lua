@@ -283,6 +283,8 @@ HA.LOCALES["enUS"] = {
     ABOUT_STATS_CATALOG      = "Catalog: |cffffffff%d+|r",
 
     -- Undo / Redo
+    UNDO_PROFILE             = "Undo: back to the state before profile |cff00cc66%s|r",
+    REDO_PROFILE             = "Redo: profile |cff00cc66%s|r loaded again",
     UNDO_EMPTY               = "Nothing to undo.",
     REDO_EMPTY               = "Nothing to redo.",
     UNDO_SHOWN               = "Undo: shown |cff00ff00%s|r",
@@ -864,6 +866,8 @@ HA.LOCALES["deDE"] = {
     ABOUT_STATS_CATALOG      = "Katalog: |cffffffff%d+|r",
 
     -- Undo / Redo
+    UNDO_PROFILE             = "Rückgängig: Stand vor dem Profil |cff00cc66%s|r",
+    REDO_PROFILE             = "Wiederherstellen: Profil |cff00cc66%s|r wieder geladen",
     UNDO_EMPTY               = "Nichts rückgängig zu machen.",
     REDO_EMPTY               = "Nichts wiederherzustellen.",
     UNDO_SHOWN               = "Rückgängig: |cff00ff00%s|r angezeigt",
@@ -1452,6 +1456,8 @@ HA.LOCALES["frFR"] = {
     ABOUT_STATS_PROFILES     = "Profils : |cffffffff%d|r",
     ABOUT_STATS_CATALOG      = "Catalogue : |cffffffff%d+|r",
 
+    UNDO_PROFILE             = "Annulé : état avant le profil |cff00cc66%s|r",
+    REDO_PROFILE             = "Rétabli : profil |cff00cc66%s|r rechargé",
     UNDO_EMPTY               = "Rien à annuler.",
     REDO_EMPTY               = "Rien à rétablir.",
     UNDO_SHOWN               = "Annulé : |cff00ff00%s|r affiché",
@@ -2031,6 +2037,8 @@ HA.LOCALES["esES"] = {
     ABOUT_STATS_PROFILES     = "Perfiles: |cffffffff%d|r",
     ABOUT_STATS_CATALOG      = "Catálogo: |cffffffff%d+|r",
 
+    UNDO_PROFILE             = "Deshacer: estado anterior al perfil |cff00cc66%s|r",
+    REDO_PROFILE             = "Rehacer: perfil |cff00cc66%s|r cargado de nuevo",
     UNDO_EMPTY               = "Nada que deshacer.",
     REDO_EMPTY               = "Nada que rehacer.",
     UNDO_SHOWN               = "Deshacer: |cff00ff00%s|r mostrado",
@@ -2610,6 +2618,8 @@ HA.LOCALES["ruRU"] = {
     ABOUT_STATS_PROFILES     = "Профили: |cffffffff%d|r",
     ABOUT_STATS_CATALOG      = "Каталог: |cffffffff%d+|r",
 
+    UNDO_PROFILE             = "Отмена: состояние до профиля |cff00cc66%s|r",
+    REDO_PROFILE             = "Повтор: профиль |cff00cc66%s|r снова загружен",
     UNDO_EMPTY               = "Нечего отменять.",
     REDO_EMPTY               = "Нечего повторять.",
     UNDO_SHOWN               = "Отмена: |cff00ff00%s|r показан",
@@ -3189,6 +3199,8 @@ HA.LOCALES["itIT"] = {
     ABOUT_STATS_PROFILES     = "Profili: |cffffffff%d|r",
     ABOUT_STATS_CATALOG      = "Catalogo: |cffffffff%d+|r",
 
+    UNDO_PROFILE             = "Annulla: stato prima del profilo |cff00cc66%s|r",
+    REDO_PROFILE             = "Ripeti: profilo |cff00cc66%s|r caricato di nuovo",
     UNDO_EMPTY               = "Nulla da annullare.",
     REDO_EMPTY               = "Nulla da ripetere.",
     UNDO_SHOWN               = "Annullato: |cff00ff00%s|r mostrato",

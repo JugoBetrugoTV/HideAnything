@@ -199,16 +199,10 @@ function HA:LoadProfile(name, auto, quiet)
         self:CreateBackup(auto and "auto" or "profile", name)
     end
     if not quiet and not auto then self:LeaveFocusModeQuietly() end   -- a chosen profile replaces focus mode
-    if self._undoStack and not quiet and not leavingSavedState then
-        table.insert(self._undoStack, {
-            type = "profile",
-            action = "load",
-            name = name,
-            prevHiddenFrames   = self:DeepCopy(self.db.hiddenFrames),
-            prevHiddenCVars    = self:DeepCopy(self.db.hiddenCVars or {}),
-            prevHiddenTextures = self:DeepCopy(self.db.hiddenTextures or {}),
-            prevFrameAlphas    = self:DeepCopy(self.db.frameAlphas or {}),
-        })
+    if not quiet and not leavingSavedState then
+        local state = self:SnapshotProfile()
+        state.settings = nil            -- like a rollback: options are not touched
+        self:PushUndo({ type = "profile", action = "load", name = name, state = state, profile = self.db.activeProfile })
     end
 
     -- Remove all current visibility state drivers before switching profiles
@@ -282,6 +276,7 @@ function HA:LoadProfile(name, auto, quiet)
     self:ReapplyOOCStateDrivers()
     self:ReapplyCondHideDrivers()
     self:ApplyOOCHides()
+    self:TrackMissingFrames()
 
     local count = self:GetHiddenCount()
     if quiet then
@@ -430,16 +425,29 @@ end
 -- A situation that has its own profile wins; the spec profile is used
 -- everywhere else.
 ---------------------------------------------------------------------------
+--
+-- GetSpecialization / GetSpecializationInfo moved to C_SpecializationInfo in
+-- 11.2.0; the globals are deprecated aliases that may be missing. The namespace
+-- also exists on clients without specializations, so it is only used on Retail
+-- and MoP Classic.
 local function SpecAPI()
-    return type(GetSpecialization) == "function" and type(GetSpecializationInfo) == "function"
+    local ns = C_SpecializationInfo
+    if (HA.edition == "retail" or HA.edition == "mop")
+       and ns and ns.GetSpecialization and ns.GetSpecializationInfo then
+        return ns.GetSpecialization, ns.GetSpecializationInfo
+    end
+    if type(GetSpecialization) == "function" and type(GetSpecializationInfo) == "function" then
+        return GetSpecialization, GetSpecializationInfo
+    end
 end
 
 -- specID, name, icon of the active specialization, or nil
 function HA:GetCurrentSpec()
-    if not SpecAPI() then return nil end
-    local okIdx, index = pcall(GetSpecialization)
+    local GetSpec, GetInfo = SpecAPI()
+    if not GetSpec then return nil end
+    local okIdx, index = pcall(GetSpec)
     if not okIdx or type(index) ~= "number" or index < 1 then return nil end
-    local ok, id, name, _, icon = pcall(GetSpecializationInfo, index)
+    local ok, id, name, _, icon = pcall(GetInfo, index)
     if not ok or type(id) ~= "number" or id <= 0 then return nil end
     return id, name, icon
 end
@@ -448,11 +456,12 @@ end
 -- has no specializations
 function HA:GetSpecList()
     local list = {}
-    if not SpecAPI() or type(GetNumSpecializations) ~= "function" then return list end
+    local _, GetInfo = SpecAPI()
+    if not GetInfo or type(GetNumSpecializations) ~= "function" then return list end
     local okN, count = pcall(GetNumSpecializations)
     if not okN or type(count) ~= "number" then return list end
     for i = 1, math.min(count, 4) do
-        local ok, id, name, _, icon = pcall(GetSpecializationInfo, i)
+        local ok, id, name, _, icon = pcall(GetInfo, i)
         if ok and type(id) == "number" and id > 0 then
             list[#list + 1] = { id = id, name = tostring(name or id), icon = icon }
         end

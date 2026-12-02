@@ -6,6 +6,45 @@ user report.
 
 ---
 
+## 1.11.1
+
+Update for patch 12.1.7, plus a round of fixes.
+
+### Changed
+- **Interface number for Retail 12.1.7** added.
+- **Frames that appear late are handled.** A hidden window that is only created
+  long after login (load-on-demand Blizzard windows, other addons) is now hidden
+  as soon as its addon loads; opacity and auto-hide rules follow too. Before,
+  Hide Anything gave up a few seconds after login.
+- The Wago link in the About tab and in `/hide bug` uses the readable address.
+
+### Fixed
+- **Specialization profiles on clients without the old spec functions.** The
+  game moved them to `C_SpecializationInfo`; without the old names, the
+  specialization rows and the automatic switch were missing.
+- **Fade animation:**
+  - A fade-out that ended just after combat started could cause a "blocked
+    action" message. The frame now stays invisible and is hidden after combat.
+  - Showing a frame (or "Show all") while it was still fading out did not work:
+    it was hidden again when the fade ended.
+  - With mouseover reveal on, a frame that faded back in kept ignoring the
+    mouse, and the minimap stayed blank.
+- **Undo / redo:**
+  - Loading a profile can now really be undone and redone. The step was recorded
+    but did nothing.
+  - Undoing a hidden texture no longer adds a new step and clears redo.
+  - Lock mode can no longer be bypassed with undo.
+- **Auto-hide rules work right after a frame is shown again.** For a frame that
+  was hidden at login, they only came back with the next /reload.
+- Removing an own frame from the list no longer opens its window if it was closed.
+- **"Hide login messages" now also hides friend online / offline messages**, as
+  its description says. They were never recognized.
+- Frames and textures that were still being retried after login are no longer
+  hidden if you showed them or changed profile in the meantime.
+- The `_AutoSave` profile now includes the frames marked for mouseover reveal.
+- If a Blizzard function is missing after a patch, only the option that needs it
+  is affected; the rest of the addon still starts.
+
 ## 1.11.0
 
 ### Added

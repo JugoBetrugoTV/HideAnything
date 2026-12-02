@@ -34,7 +34,8 @@ HA.eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 HA.eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- spec change (specialization profiles); the event does not exist on clients
 -- without specializations, and registering an unknown event throws
-if type(GetSpecialization) == "function" then
+if type(GetSpecialization) == "function"
+   or (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization) then
     pcall(HA.eventFrame.RegisterEvent, HA.eventFrame, "PLAYER_SPECIALIZATION_CHANGED")
 end
 
@@ -50,13 +51,14 @@ HA._undoStack = {}
 HA._redoStack = {}
 local UNDO_MAX = 30
 
-local function PushUndo(action)
+function HA:PushUndo(action)
     table.insert(HA._undoStack, action)
     if #HA._undoStack > UNDO_MAX then
         table.remove(HA._undoStack, 1)
     end
     wipe(HA._redoStack) -- clear redo on new action
 end
+local function PushUndo(action) HA:PushUndo(action) end
 
 ---------------------------------------------------------------------------
 -- Recently Hidden tracking (most recent first, max 10)
@@ -103,6 +105,12 @@ end
 -- on a half-built frame (e.g. "attempt to index local 'itemButton'" in
 -- ContainerFrame.lua). Not saved: it describes this session's hide.
 HA._wasShown = {}
+
+function HA:RememberShown(frame, frameName)
+    if self._wasShown[frameName] ~= nil then return end     -- first time only
+    local ok, shown = pcall(frame.IsShown, frame)
+    self._wasShown[frameName] = (ok and shown) and true or false
+end
 
 function HA:ShouldForceShow(frameName, force)
     -- bag windows only ever open through Blizzard's own flow
@@ -211,8 +219,16 @@ HA.eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
         local loadedAddon = ...
         if loadedAddon == AddonName then
-            HA:OnInitialize()
+            -- registered again only while a saved frame does not exist yet
+            -- (see TrackMissingFrames)
             self:UnregisterEvent("ADDON_LOADED")
+            HA:OnInitialize()
+        elseif HA.db and not HA._lateCheckQueued then
+            HA._lateCheckQueued = true
+            C_Timer.After(0, function()
+                HA._lateCheckQueued = false
+                HA:ApplyLateFrames()
+            end)
         end
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- Always reapply hidden frames and CVars on login/reload
@@ -248,6 +264,8 @@ HA.eventFrame:SetScript("OnEvent", function(self, event, ...)
         if HA._mouseoverModePending then
             HA:ApplyMouseoverRevealMode()  -- mode toggled during combat
         end
+        HA:FinishPendingFades()   -- fade-outs that ended in combat
+        HA:ApplyLateFrames()      -- frames that were created in combat
         HA:ResweepHiddenFrames()  -- re-hide anything that slipped through in combat
         HA:ProcessPendingCVars()  -- apply CVar writes that were blocked in combat
         HA:ProcessPendingQueue()
@@ -331,27 +349,23 @@ function HA:OnInitialize()
             self:DiscoverEditModeFrames()
         end
 
-        -- Show hidden frames while Edit Mode is open so they can be positioned
-        self:SetupEditModeReveal()
-
-        -- Start auto-save timer (improvement #24)
-        self:StartAutoSave()
-
-        -- Initialize raid tooltip suppression hook
-        self:SetupRaidTooltipHide()
-
-        -- Initialize login message filter
-        self:SetupLoginMessageHide()
-
-        -- Initialize Help Tip suppression hook (Retail only)
-        self:SetupHelpTipHide()
-
-        -- Initialize nameplate aura suppression watcher
-        self:SetupNameplateAuraHide()
-
-        -- Register an entry under ESC > Options > AddOns
-        if self.RegisterSettingsCategory then
-            self:RegisterSettingsCategory()
+        -- The optional parts run one by one: a Blizzard function that is gone in
+        -- a new patch must cost that one option, not everything after it.
+        for _, step in ipairs({
+            "SetupEditModeReveal",       -- hidden frames stay positionable in Edit Mode
+            "StartAutoSave",             -- _AutoSave profile every 5 minutes
+            "SetupRaidTooltipHide",      -- raid tooltip suppression hook
+            "SetupLoginMessageHide",     -- login message filter
+            "SetupHelpTipHide",          -- Help Tip suppression hook (Retail only)
+            "SetupNameplateAuraHide",    -- nameplate aura watcher
+            "RegisterSettingsCategory",  -- entry under ESC > Options > AddOns
+        }) do
+            if self[step] then
+                local okStep, stepErr = pcall(self[step], self)
+                if not okStep then
+                    self:Print("|cffff8800" .. step .. ":|r " .. tostring(stepErr))
+                end
+            end
         end
 
         -- Mark init as done (for startup diagnostic in Locales.lua)
@@ -451,30 +465,53 @@ function HA:IsFading(frameName)
     return self._activeFades[frameName] ~= nil
 end
 
+-- Frames whose fade-out ended in combat: they are at alpha 0, the real hide
+-- (protected for many frames) follows when combat ends.
+HA._fadeHidePending = {}
+
+local function FinishFadeOut(frame, frameName)
+    if not (HA.db and HA.db.hiddenFrames[frameName]) then return end
+    if HA.IsAlphaOnly(frame) or HA.CanToggleVisibility(frame) then
+        HA:SecureHideFrame(frame, frameName)
+    else
+        HA._fadeHidePending[frameName] = true
+        HA:DebugLog("Fade ended in combat, hide deferred: " .. frameName)
+    end
+end
+
+function HA:FinishPendingFades()
+    if not next(self._fadeHidePending) or InCombatLockdown() then return end
+    local pending = self._fadeHidePending
+    self._fadeHidePending = {}
+    for frameName in pairs(pending) do
+        local frame = self.db and self.db.hiddenFrames[frameName] and self:GetFrameByName(frameName)
+        if frame then self:SecureHideFrame(frame, frameName) end
+    end
+end
+
 function HA:FadeOutAndHide(frame, frameName)
     self:CancelFade(frameName)
+
+    -- Recorded at once, not when the fade ends: "show" during the fade, "show
+    -- all" and a /reload all have to know about the frame already.
+    self:RememberShown(frame, frameName)
+    if self.db then self.db.hiddenFrames[frameName] = true end
 
     local startAlpha = frame:GetAlpha()
     if startAlpha <= 0 then
         self:SecureHideFrame(frame, frameName)
-        if self.db then self.db.hiddenFrames[frameName] = true end
-        if self.RefreshFrameList then self:RefreshFrameList() end
-        return
+    else
+        self._activeFades[frameName] = {
+            frame      = frame,
+            startAlpha = startAlpha,
+            endAlpha   = 0,
+            elapsed    = 0,
+            duration   = self:GetFadeDuration(),
+            onFinish   = function() FinishFadeOut(frame, frameName) end,
+        }
+        RunFadeEngine()
     end
-
-    self._activeFades[frameName] = {
-        frame      = frame,
-        startAlpha = startAlpha,
-        endAlpha   = 0,
-        elapsed    = 0,
-        duration   = self:GetFadeDuration(),
-        onFinish   = function()
-            HA:SecureHideFrame(frame, frameName)
-            if HA.db then HA.db.hiddenFrames[frameName] = true end
-            if HA.RefreshFrameList then HA:RefreshFrameList() end
-        end,
-    }
-    RunFadeEngine()
+    if self.RefreshFrameList then self:RefreshFrameList() end
 end
 
 function HA:FadeInAndShow(frame, frameName)
@@ -488,6 +525,8 @@ function HA:FadeInAndShow(frame, frameName)
         frame:SetAlpha(0)
         if not alphaOnly and forceShow then frame:Show() end   -- action bars are never shown / hidden by us
     end)
+    self._wasShown[frameName] = nil
+    self:LeaveMouseoverState(frame, frameName)
     if alphaOnly then
         self._alphaHidden[frameName] = nil
         self:SetBarMouse(frame, frameName, false)
@@ -699,6 +738,7 @@ function HA:ShowFrame(frameName)
         else
             self:SecureShowFrame(frame, frameName)
         end
+        self:RestoreVisibilityRules(frameName)
     end
 
     self:FeedbackShow(frameName)
@@ -802,6 +842,7 @@ function HA:ShowFrameGroup(entry)
             local frame = self:GetFrameByName(frameName)
             if frame then
                 self:SecureShowFrame(frame, frameName)
+                self:RestoreVisibilityRules(frameName)
             end
             count = count + 1
         end
@@ -1029,6 +1070,53 @@ function HA:RunLoginReapply()
     if self:UsesMouseover() then
         self:StartMouseoverWatch()
     end
+    self:TrackMissingFrames()
+end
+
+---------------------------------------------------------------------------
+-- Frames that do not exist yet
+--
+-- Windows of load-on-demand Blizzard addons and of other addons may be created
+-- long after login, when the retries of ReapplyHiddenFrames are over. While
+-- such a frame is missing, every ADDON_LOADED is used to look for it again.
+---------------------------------------------------------------------------
+HA._missingFrames = {}
+
+function HA:TrackMissingFrames()
+    local db = self.db
+    if not db then return end
+    local missing = {}
+    for _, key in ipairs({ "hiddenFrames", "frameAlphas", "combatHideFrames", "oocHideFrames", "condHides" }) do
+        for frameName in pairs(db[key] or {}) do
+            if not self:GetFrameByName(frameName) then missing[frameName] = true end
+        end
+    end
+    self._missingFrames = missing
+    if next(missing) then
+        self.eventFrame:RegisterEvent("ADDON_LOADED")
+    else
+        self.eventFrame:UnregisterEvent("ADDON_LOADED")
+    end
+end
+
+function HA:ApplyLateFrames()
+    if not self.db or not next(self._missingFrames) then return end
+    if InCombatLockdown() then return end       -- PLAYER_REGEN_ENABLED calls again
+    for frameName in pairs(self._missingFrames) do
+        local frame = self:GetFrameByName(frameName)
+        if frame then
+            self._missingFrames[frameName] = nil
+            if self.db.hiddenFrames[frameName] then
+                self:SecureHideFrame(frame, frameName)
+            else
+                local alpha = self.db.frameAlphas and self.db.frameAlphas[frameName]
+                if alpha then pcall(frame.SetAlpha, frame, alpha) end
+                self:RestoreVisibilityRules(frameName)
+            end
+            self:DebugLog("Late frame handled: " .. frameName)
+        end
+    end
+    if not next(self._missingFrames) then self.eventFrame:UnregisterEvent("ADDON_LOADED") end
 end
 
 ---------------------------------------------------------------------------
@@ -1107,6 +1195,7 @@ function HA:ShowAllFrames(force)
         local frame = self:GetFrameByName(frameName)
         if frame then
             self:SecureShowFrame(frame, frameName)
+            self:RestoreVisibilityRules(frameName)
         end
     end
 
@@ -1199,7 +1288,9 @@ function HA:ReapplyHiddenFrames()
                 local stillFailed = {}
                 for _, frameName in ipairs(pending) do
                     local frame = HA:GetFrameByName(frameName)
-                    if frame then
+                    if not HA.db.hiddenFrames[frameName] then
+                        HA._frameRetries[frameName] = nil   -- shown, or another profile meanwhile
+                    elseif frame then
                         HA:SecureHideFrame(frame, frameName)
                         HA._frameRetries[frameName] = nil
                     else
@@ -1329,6 +1420,15 @@ local function SetClickPassThrough(frame, frameName, passThrough)
     end
 end
 
+-- A frame is shown again: undo everything mouseover mode did to it
+function HA:LeaveMouseoverState(frame, frameName)
+    self._mouseoverHovered[frameName] = nil
+    -- Mouseover mode may have hidden the minimap separately; bring it back
+    ApplyAlphaImmune(frameName, true)
+    -- and restore mouse input that was switched off while it was faded out
+    SetClickPassThrough(frame, frameName, false)
+end
+
 -- Polls every mouseover-hidden frame and fades it in or out purely from
 -- cursor geometry. This replaces the old OnEnter/OnLeave hooks, which could
 -- not work correctly on frames that have mouse-enabled children:
@@ -1350,7 +1450,7 @@ local function MouseoverTick()
 
     for frameName in pairs(db.hiddenFrames) do
         local f = HA:IsMouseoverFrame(frameName) and HA:GetFrameByName(frameName)
-        if f and not HA._editModeRevealed[frameName] then
+        if f and not HA._editModeRevealed[frameName] and not HA:IsFading(frameName) then
             local over = IsCursorOver(f)
             if over and not HA._mouseoverHovered[frameName] then
                 HA._mouseoverHovered[frameName] = true
@@ -1559,16 +1659,14 @@ HA._editModeRevealed = {}
 
 function HA:SecureHideFrame(frame, frameName)
     if not frame then return false end
+    self:CancelFade(frameName)      -- a running fade-in must not bring it back
 
     local reveal = self:IsMouseoverFrame(frameName)
 
     local alphaOnly = HA.IsAlphaOnly(frame)
 
     -- remember whether it was visible before we touched it (first time only)
-    if self._wasShown[frameName] == nil then
-        local okShown, shown = pcall(frame.IsShown, frame)
-        self._wasShown[frameName] = (okShown and shown) and true or false
-    end
+    self:RememberShown(frame, frameName)
 
     local success, err = pcall(function()
         if alphaOnly then
@@ -1692,9 +1790,7 @@ end
 -- force: show even a frame that was closed when we hid it (Edit Mode reveal)
 function HA:SecureShowFrame(frame, frameName, force)
     if not frame then return end
-
-    -- Clear mouseover hover state
-    self._mouseoverHovered[frameName] = nil
+    self:CancelFade(frameName)      -- a running fade-out must not hide it again
 
     -- Restore alpha: use saved alpha if exists, otherwise 1.0
     local alpha = 1.0
@@ -1714,10 +1810,7 @@ function HA:SecureShowFrame(frame, frameName, force)
         self:SetBarMouse(frame, frameName, false)
     end
 
-    -- Mouseover mode may have hidden the minimap separately; bring it back
-    ApplyAlphaImmune(frameName, true)
-    -- and restore mouse input that was switched off while it was faded out
-    SetClickPassThrough(frame, frameName, false)
+    self:LeaveMouseoverState(frame, frameName)
 end
 
 ---------------------------------------------------------------------------
@@ -1967,17 +2060,30 @@ function HA:UpdateVisibilityDriver(frameName)
         end
         return false
     else
+        -- Only a frame one of our rules may have hidden is shown again; without
+        -- this a closed window opened just because it left the list.
+        local ruled = self._condStateDrivers[frameName]
+            or (self._combatHiddenNow and self._combatHiddenNow[frameName])
+            or (self._oocHiddenNow and self._oocHiddenNow[frameName])
         pcall(UnregisterStateDriver, frame, "visibility")
         self._combatStateDrivers[frameName] = nil
         self._oocStateDrivers[frameName] = nil
         self._condStateDrivers[frameName] = nil
         -- Restore visibility if not permanently hidden
-        if not (self.db and self.db.hiddenFrames and self.db.hiddenFrames[frameName]) then
+        if ruled and not (self.db and self.db.hiddenFrames and self.db.hiddenFrames[frameName]) then
             pcall(function() frame:Show() end)
         end
         self:DebugLog("Removed visibility driver for: " .. frameName)
         return true
     end
+end
+
+-- A frame that was hidden at login got no driver for its combat / out-of-combat
+-- / conditional rules. Once it is shown again the rules have to work at once,
+-- not only after the next /reload.
+function HA:RestoreVisibilityRules(frameName)
+    if self._condStateDrivers[frameName] or not self:BuildVisibilityDriver(frameName) then return end
+    self:UpdateVisibilityDriver(frameName)
 end
 
 -- Unconditionally remove the visibility driver for a frame, regardless of
@@ -2225,7 +2331,11 @@ end
 function HA:ProcessPendingQueue()
     if #pendingQueue == 0 then return end
 
-    for _, entry in ipairs(pendingQueue) do
+    -- Take the list over first: an action that is refused because combat started
+    -- again queues itself anew and must not be picked up by this same loop.
+    local queued = pendingQueue
+    pendingQueue = {}
+    for _, entry in ipairs(queued) do
         if entry.action == "hide" then
             self:HideFrame(entry.name)
         elseif entry.action == "show" then
@@ -2234,7 +2344,6 @@ function HA:ProcessPendingQueue()
             self:HideCVar(entry.cvar)
         end
     end
-    wipe(pendingQueue)
 end
 
 ---------------------------------------------------------------------------
@@ -2419,7 +2528,8 @@ function HA:HookTexture(region, textureName)
 end
 
 -- Hide a texture/region by name
-function HA:HideTexture(textureName)
+-- noUndo: called by undo / redo itself, which keeps its own history
+function HA:HideTexture(textureName, noUndo)
     if not textureName or textureName == "" then return false end
     if not self.db or not self.db.hiddenTextures then return false end
     if self.db.hiddenTextures[textureName] then return false end
@@ -2442,14 +2552,14 @@ function HA:HideTexture(textureName)
     local entry = self._catalogIndex[textureName]
     local displayName = entry and self:GetCatalogLabel(entry) or textureName
     self:FeedbackHide(displayName)
-    PushUndo({ type = "texture", action = "hide", texture = textureName })
+    if not noUndo then PushUndo({ type = "texture", action = "hide", texture = textureName }) end
     PushRecent(textureName)
     if self.RefreshFrameList then self:RefreshFrameList() end
     return true
 end
 
 -- Show a texture/region by name
-function HA:ShowTexture(textureName)
+function HA:ShowTexture(textureName, noUndo)
     if not textureName or textureName == "" then return false end
     if not self.db or not self.db.hiddenTextures then return false end
     if not self.db.hiddenTextures[textureName] then return false end
@@ -2467,7 +2577,7 @@ function HA:ShowTexture(textureName)
     local entry = self._catalogIndex[textureName]
     local displayName = entry and self:GetCatalogLabel(entry) or textureName
     self:FeedbackShow(displayName)
-    PushUndo({ type = "texture", action = "show", texture = textureName })
+    if not noUndo then PushUndo({ type = "texture", action = "show", texture = textureName }) end
     if self.RefreshFrameList then self:RefreshFrameList() end
     return true
 end
@@ -2492,7 +2602,7 @@ function HA:ReapplyHiddenTextures()
         C_Timer.After(2.0, function()
             if not HA.db then return end
             for _, textureName in ipairs(failed) do
-                local region = HA:GetRegionByName(textureName)
+                local region = HA.db.hiddenTextures[textureName] and HA:GetRegionByName(textureName)
                 if region then
                     pcall(function() region:Hide(); region:SetAlpha(0) end)
                     HA:HookTexture(region, textureName)
@@ -2523,28 +2633,55 @@ local function DoUndoRedo(srcStack, dstStack, isUndo)
         return false
     end
 
-    local action = table.remove(srcStack)
-    table.insert(dstStack, action)
-
     -- For undo: reverse the action (hide->show, show->hide)
     -- For redo: re-apply the action as-is
+    local action = srcStack[#srcStack]
     local effectiveAction
-    if isUndo then
+    if action.type == "profile" then
+        effectiveAction = "load"
+    elseif isUndo then
         effectiveAction = (action.action == "hide") and "show" or "hide"
     else
         effectiveAction = action.action
     end
+
+    -- Lock mode: nothing may come back by undoing it either
+    if effectiveAction ~= "hide" and HA:GetSetting("locked") then
+        HA:Print(L["FRAMES_LOCKED"])
+        return false
+    end
+    if action.type == "profile" and HA._peeking then
+        HA:Print(L["PEEK_BUSY"])
+        return false
+    end
+
+    table.remove(srcStack)
+    table.insert(dstStack, action)
 
     local hiddenKey = isUndo and "UNDO_HIDDEN" or "REDO_HIDDEN"
     local shownKey  = isUndo and "UNDO_SHOWN"  or "REDO_SHOWN"
     local hiddenFallback = isUndo and "Undo: hidden |cffff8800%s|r" or "Redo: hidden |cffff8800%s|r"
     local shownFallback  = isUndo and "Undo: shown |cff00ff00%s|r"  or "Redo: shown |cff00ff00%s|r"
 
-    if action.type == "frame" then
+    if action.type == "profile" then
+        -- swap: the state being left is what the opposite step brings back
+        local current, currentProfile = HA:SnapshotProfile(), HA.db.activeProfile
+        current.settings = nil
+        if HA:ApplySnapshot(action.state) then
+            HA.db.activeProfile = action.profile and HA.db.profiles[action.profile] and action.profile or nil
+            action.state, action.profile = current, currentProfile
+            HA:LeaveFocusModeQuietly()
+            HA:ChatMsg((isUndo and L["UNDO_PROFILE"] or L["REDO_PROFILE"]):format(action.name))
+            if HA.RefreshProfileList then HA:RefreshProfileList() end
+        end
+    elseif action.type == "frame" then
         if effectiveAction == "show" then
             HA.db.hiddenFrames[action.name] = nil
             local frame = HA:GetFrameByName(action.name)
-            if frame then HA:SecureShowFrame(frame, action.name) end
+            if frame then
+                HA:SecureShowFrame(frame, action.name)
+                HA:RestoreVisibilityRules(action.name)
+            end
             HA:ChatMsg((L[shownKey] or shownFallback):format(action.name))
         else
             local frame = HA:GetFrameByName(action.name)
@@ -2568,9 +2705,9 @@ local function DoUndoRedo(srcStack, dstStack, isUndo)
         end
     elseif action.type == "texture" then
         if effectiveAction == "show" then
-            HA:ShowTexture(action.texture)
+            HA:ShowTexture(action.texture, true)
         else
-            HA:HideTexture(action.texture)
+            HA:HideTexture(action.texture, true)
         end
     elseif action.type == "group" then
         -- Apply to every member frame recorded when the group was toggled
@@ -2579,7 +2716,10 @@ local function DoUndoRedo(srcStack, dstStack, isUndo)
             local frame = HA:GetFrameByName(frameName)
             if effectiveAction == "show" then
                 HA.db.hiddenFrames[frameName] = nil
-                if frame then HA:SecureShowFrame(frame, frameName) end
+                if frame then
+                    HA:SecureShowFrame(frame, frameName)
+                    HA:RestoreVisibilityRules(frameName)
+                end
             else
                 if frame then HA:SecureHideFrame(frame, frameName) end
                 HA.db.hiddenFrames[frameName] = true
@@ -3176,7 +3316,7 @@ function HA:SetupRaidTooltipHide()
         -- Walk up the parent chain to see if this is a compact unit frame (raid/party)
         local frame = owner
         for i = 1, 10 do
-            if not frame then break end
+            if not frame or IsForbiddenObject(frame) then break end
             local name = frame:GetName() or ""
             if name:match("^CompactRaidFrame")
             or name:match("^CompactPartyFrame")
@@ -3201,9 +3341,25 @@ function HA:SetupLoginMessageHide()
     if self._loginMsgHooked then return end
     self._loginMsgHooked = true
 
+    -- newer clients keep the function in ChatFrameUtil, the global is an alias
+    local AddFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+    if type(AddFilter) ~= "function" then return end
+
+    -- "%s has gone offline." -> "^.+ has gone offline%.$". The raw format string
+    -- is no usable Lua pattern (there %s means a blank), so the friend messages
+    -- were never matched.
+    local function ToPattern(fmt)
+        if type(fmt) ~= "string" or fmt == "" then return nil end
+        local p = fmt:gsub("%%%d*%$?s", "\001"):gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("\001", ".+")
+        return "^" .. p .. "$"
+    end
+    local online, offline = ToPattern(ERR_FRIEND_ONLINE_SS), ToPattern(ERR_FRIEND_OFFLINE_S)
+
     -- Filter known login messages from chat
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(self, event, msg, ...)
+    AddFilter("CHAT_MSG_SYSTEM", function(self, event, msg, ...)
         if not HA:GetSetting("hideLoginMsg") then return false end
+        -- Retail 12.x can hand out "secret" strings that must not be inspected
+        if issecretvalue and issecretvalue(msg) then return false end
         -- Match common login/welcome patterns (multi-language safe)
         if msg and (
             msg:match("^Welcome back")
@@ -3217,8 +3373,8 @@ function HA:SetupLoginMessageHide()
             or msg:match("^You are now")
             or msg:match("^Ihr seid jetzt")
             or msg:match("^Vous êtes maintenant")
-            or msg:match(ERR_FRIEND_ONLINE_SS or "NOMATCH")
-            or msg:match(ERR_FRIEND_OFFLINE_S or "NOMATCH")
+            or (online and msg:match(online))
+            or (offline and msg:match(offline))
         ) then
             return true -- suppress
         end
@@ -3297,14 +3453,17 @@ local function GetNameplateAuraFrame(namePlate)
     return nil
 end
 
+-- remembered here, not as a key on Blizzard's frame
+local hookedAuras = setmetatable({}, { __mode = "k" })
+
 function HA:ApplyNameplateAuraHide(namePlate)
     local aura = GetNameplateAuraFrame(namePlate)
     if not aura then return end
 
     if self:GetSetting("hideNameplateAuras") then
         -- Hook once so Blizzard's aura refresh cannot bring it back
-        if not aura._haAuraHooked then
-            aura._haAuraHooked = true
+        if not hookedAuras[aura] then
+            hookedAuras[aura] = true
             pcall(function()
                 hooksecurefunc(aura, "Show", function(f)
                     if HA:GetSetting("hideNameplateAuras") then
@@ -3357,17 +3516,7 @@ function HA:StartAutoSave()
         if not HA.db then return end
         local count = HA:GetHiddenCount()
         if count > 0 then
-            HA.db.profiles["_AutoSave"] = {
-                hiddenFrames     = HA:DeepCopy(HA.db.hiddenFrames),
-                hiddenCVars      = HA:DeepCopy(HA.db.hiddenCVars or {}),
-                hiddenTextures   = HA:DeepCopy(HA.db.hiddenTextures or {}),
-                frameAlphas      = HA:DeepCopy(HA.db.frameAlphas or {}),
-                combatHideFrames = HA:DeepCopy(HA.db.combatHideFrames or {}),
-                oocHideFrames    = HA:DeepCopy(HA.db.oocHideFrames or {}),
-                condHides        = HA:DeepCopy(HA.db.condHides or {}),
-                settings         = HA:DeepCopy(HA.db.settings),
-                savedTime        = time(),
-            }
+            HA.db.profiles["_AutoSave"] = HA:SnapshotProfile()
             HA:DebugLog("Auto-saved current state (" .. count .. " frames)")
         end
     end)

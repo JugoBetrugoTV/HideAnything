@@ -1,4 +1,4 @@
-## Interface: 120100, 120105, 16001
+## Interface: 120100, 120105, 120107, 16001
 ## Interface-Classic: 11509
 ## Interface-BCC: 20506
 ## Interface-Mists: 50504
@@ -7,7 +7,7 @@
 ## Notes-deDE: Verstecke jedes UI-Element per einfachem Toggle. Frame-Liste, Profile, Kampfschutz.
 ## Author: JugoBetrugoTV
 ## X-License: All Rights Reserved
-## Version: 1.11.0
+## Version: 1.11.1
 ## SavedVariables: HideAnythingDB
 ## DefaultState: enabled
 ## IconTexture: Interface\Icons\INV_Misc_Eye_02

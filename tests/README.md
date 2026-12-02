@@ -53,6 +53,7 @@ final `DONE...: N passed, M failed` line, which the runner reads.
 | `test_custom_frames_bags.lua` | custom frames, migration, closed frames never forced open |
 | `test_doctor.lua` | `/hide doctor`, `/hide bug` (links + report), the spec line |
 | `test_spec_profiles.lua` | profiles per specialization: saved-data checks, switching on a spec change, a situation profile coming first, rename / delete, `/hide auto spec`, clients without specializations |
+| `test_reliability.lua` | fades (combat, showing in between, mouseover), undo / redo of textures and profile loads, rules after showing a frame, frames that appear late, login message filter, `C_SpecializationInfo`, init steps that fail on their own |
 | `test_window_ui.lua` | the whole window: tab icons, frame list sidebar and views (all, hidden, favorites, recent, own frames, one category), search, folding, rows inside cards, Show All / Reset All, status bar, profiles tab, about tab |
 | `test_focus_mode.lua` | focus mode (hide everything but the favorites, and the way back) |
 | `test_frame_identifier.lua` | `/hide id`: every named frame under the cursor (also ones that ignore the mouse), innermost first, wheel / Up / Down, click hides, Shift-click adds to Own frames, forbidden frames, frames that appear later |

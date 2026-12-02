@@ -112,6 +112,11 @@ local function ApplySnapshot(self, data)
     return ok
 end
 
+-- for undo / redo of a profile load
+function HA:ApplySnapshot(data)
+    return ApplySnapshot(self, self:DeepCopy(data))
+end
+
 local function BackupLabel(self, b)
     local text = self.L["BACKUP_LBL_" .. strupper(tostring(b.label))] or tostring(b.label)
     if b.detail and b.detail ~= "" then text = text .. ": " .. b.detail end
